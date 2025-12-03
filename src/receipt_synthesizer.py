@@ -50,8 +50,8 @@ class ReceiptSynthesizer:
         self.prompt_generator = PromptGenerator(config.recipe_file)
         logger.debug("PromptGenerator initialized")
         
-        self.gemini_client = GeminiClient(config.api_key, config.model_name)
-        logger.debug(f"GeminiClient initialized with model: {config.model_name}")
+        self.gemini_client = GeminiClient(config.api_key, config.model_name, config.timeout)
+        logger.debug(f"GeminiClient initialized with model: {config.model_name}, timeout: {config.timeout}s")
         
         self.image_saver = ImageSaver(config.output_dir)
         logger.debug(f"ImageSaver initialized with output: {config.output_dir}")
@@ -231,6 +231,15 @@ class ReceiptSynthesizer:
                     skipped_count = len(existing_images)
                     logger.info(f"Found {skipped_count} existing images, will skip them")
                     print(f"Resume mode: Found {skipped_count} existing images, will skip them")
+                    
+                    # Load existing dataset to preserve previous orders
+                    dataset_path = self.config.output_dir / "dataset.json"
+                    if dataset_path.exists():
+                        loaded_count = self.dataset_builder.load_existing(dataset_path)
+                        logger.info(f"Loaded {loaded_count} orders from existing dataset.json")
+                        print(f"Loaded {loaded_count} orders from existing dataset.json")
+                    else:
+                        logger.warning("Found existing images but no dataset.json - will create new dataset")
                 else:
                     logger.info("No existing images found, will process all")
             else:
@@ -290,56 +299,12 @@ class ReceiptSynthesizer:
             
             logger.info(f"Batch processing complete: {len(self.successful_orders)} successful, {len(self.failed_orders)} failed")
             
-            # Save dataset
-            logger.info("Phase 6: Generating dataset JSON file")
-            print("Generating dataset.json...", end=" ", flush=True)
-            dataset_path = self.config.output_dir / "dataset.json"
-            self.dataset_builder.save(dataset_path)
-            print("✓")
-            logger.info(f"Dataset saved successfully to {dataset_path}")
-            
-            print()
-            
-            # Display final summary report (Requirement 7.4, 8.5)
-            successful_count = len(self.successful_orders)
-            failed_count = len(self.failed_orders)
-            
-            logger.info("=" * 60)
-            logger.info("Execution Summary")
-            logger.info("=" * 60)
-            logger.info(f"Total images: {total_images}")
-            logger.info(f"Successful: {successful_count}")
-            logger.info(f"Failed: {failed_count}")
-            
-            print("Summary:")
-            print("=" * 50)
-            print(f"Total: {total_images}")
-            print(f"Successful: {successful_count}")
-            print(f"Failed: {failed_count}")
-            
-            # Display failed orders if any (Requirement 8.5)
-            if self.failed_orders:
-                logger.warning(f"Processing completed with {failed_count} failures")
-                print()
-                print("Failed orders:")
-                for order_id, error_msg in self.failed_orders:
-                    print(f"  - {order_id}: {error_msg}")
-                    logger.error(f"Failed order summary - {order_id}: {error_msg}")
-            else:
-                logger.info("All images processed successfully!")
-            
-            print()
-            print(f"Output saved to: {self.config.output_dir}/")
-            logger.info(f"Output directory: {self.config.output_dir}/")
-            logger.info("=" * 60)
-            
-            # Return processing report
-            return ProcessingReport(
-                total=total_images,
-                successful=successful_count,
-                failed=failed_count,
-                errors=self.failed_orders
-            )
+        except KeyboardInterrupt:
+            # User interrupted - save progress before exiting
+            print("\n\n⚠ Process interrupted by user")
+            logger.warning("Process interrupted by user - saving progress...")
+            # Re-raise to be caught by outer handler
+            raise
             
         except Exception as e:
             # Handle fatal errors
@@ -354,6 +319,58 @@ class ReceiptSynthesizer:
                 failed=0,
                 errors=[("FATAL", str(e))]
             )
+        
+        finally:
+            # Always save dataset with whatever we've processed so far
+            if self.dataset_builder._orders:  # Only save if we have some data
+                logger.info("Phase 6: Generating dataset JSON file")
+                print("Generating dataset.json...", end=" ", flush=True)
+                dataset_path = self.config.output_dir / "dataset.json"
+                self.dataset_builder.save(dataset_path)
+                print("✓")
+                logger.info(f"Dataset saved successfully to {dataset_path} with {len(self.dataset_builder._orders)} orders")
+        
+        # Display final summary report (Requirement 7.4, 8.5)
+        print()
+        successful_count = len(self.successful_orders)
+        failed_count = len(self.failed_orders)
+        
+        logger.info("=" * 60)
+        logger.info("Execution Summary")
+        logger.info("=" * 60)
+        logger.info(f"Total images: {total_images}")
+        logger.info(f"Successful: {successful_count}")
+        logger.info(f"Failed: {failed_count}")
+        
+        print("Summary:")
+        print("=" * 50)
+        print(f"Total: {total_images}")
+        print(f"Successful: {successful_count}")
+        print(f"Failed: {failed_count}")
+        
+        # Display failed orders if any (Requirement 8.5)
+        if self.failed_orders:
+            logger.warning(f"Processing completed with {failed_count} failures")
+            print()
+            print("Failed orders:")
+            for order_id, error_msg in self.failed_orders:
+                print(f"  - {order_id}: {error_msg}")
+                logger.error(f"Failed order summary - {order_id}: {error_msg}")
+        else:
+            logger.info("All images processed successfully!")
+        
+        print()
+        print(f"Output saved to: {self.config.output_dir}/")
+        logger.info(f"Output directory: {self.config.output_dir}/")
+        logger.info("=" * 60)
+        
+        # Return processing report
+        return ProcessingReport(
+            total=total_images,
+            successful=successful_count,
+            failed=failed_count,
+            errors=self.failed_orders
+        )
 
 
 
@@ -455,8 +472,8 @@ Environment Variables:
         sys.exit(3)
         
     except KeyboardInterrupt:
-        # User interrupted the process
-        print("\n\n✗ Process interrupted by user", file=sys.stderr)
+        # User interrupted the process - but data should already be saved by run()
+        logger.info("Process interrupted by user - exiting")
         sys.exit(130)
         
     except Exception as e:

@@ -1,0 +1,106 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created_at": "2025-12-03T15:44:06.491506Z",
+    "total_orders": 6,
+    "source": "receipt-image-synthesizer"
+  },
+  "orders": [
+    {
+      "order_id": "0001",
+      "image_filename": "0001.png",
+      "phone_number": "138****1235",
+      "food_items": [
+        {
+          "name": "菜品1A",
+          "price": 21
+        },
+        {
+          "name": "菜品1B",
+          "price": 11
+        }
+      ],
+      "total_price": 32
+    },
+    {
+      "order_id": "0002",
+      "image_filename": "0002.png",
+      "phone_number": "138****1236",
+      "food_items": [
+        {
+          "name": "菜品2A",
+          "price": 22
+        },
+        {
+          "name": "菜品2B",
+          "price": 12
+        }
+      ],
+      "total_price": 34
+    },
+    {
+      "order_id": "0003",
+      "image_filename": "0003.png",
+      "phone_number": "138****1237",
+      "food_items": [
+        {
+          "name": "菜品3A",
+          "price": 23
+        },
+        {
+          "name": "菜品3B",
+          "price": 13
+        }
+      ],
+      "total_price": 36
+    },
+    {
+      "order_id": "0004",
+      "image_filename": "0004.png",
+      "phone_number": "138****1238",
+      "food_items": [
+        {
+          "name": "菜品4A",
+          "price": 24
+        },
+        {
+          "name": "菜品4B",
+          "price": 14
+        }
+      ],
+      "total_price": 38
+    },
+    {
+      "order_id": "0005",
+      "image_filename": "0005.png",
+      "phone_number": "138****1239",
+      "food_items": [
+        {
+          "name": "菜品5A",
+          "price": 25
+        },
+        {
+          "name": "菜品5B",
+          "price": 15
+        }
+      ],
+      "total_price": 40
+    },
+    {
+      "order_id": "0006",
+      "image_filename": "0006.png",
+      "phone_number": "138****1240",
+      "food_items": [
+        {
+          "name": "菜品6A",
+          "price": 26
+        },
+        {
+          "name": "菜品6B",
+          "price": 16
+        }
+      ],
+      "total_price": 42
+    }
+  ]
+}

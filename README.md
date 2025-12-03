@@ -15,10 +15,11 @@ The system uses the Google Gemini API's image editing capabilities to transform 
 
 - **Batch Processing**: Processes 100 images sequentially with progress tracking
 - **Resume Support**: Automatically skips already generated images, allowing you to resume from interruptions
+- **Auto-Save on Interrupt**: Automatically saves processed data to JSON when interrupted (Ctrl+C, network failure, etc.)
 - **Structured Data Generation**: Creates JSON dataset with order details and image references
 - **Error Handling**: Graceful error handling with retry logic and detailed error reporting
 - **Progress Display**: Real-time progress bar and status updates
-- **Configurable**: Environment-based configuration for API keys and directories
+- **Configurable**: Environment-based configuration for API keys, directories, and timeouts
 - **Logging**: Comprehensive logging system with both console and file output
 
 ## Requirements
@@ -67,6 +68,7 @@ GEMINI_API_KEY=your_actual_api_key_here
 MODEL_NAME=gemini-2.0-flash-exp
 SOURCE_DIR=original_data
 OUTPUT_DIR=synthetic_data
+REQUEST_TIMEOUT=300
 ```
 
 **Important**: Never commit your `.env` file to version control. It's already included in `.gitignore`.
@@ -87,6 +89,7 @@ The system can be configured using environment variables in the `.env` file or s
 | `MODEL_NAME` | No | `gemini-2.0-flash-exp` | Gemini model to use for image editing |
 | `SOURCE_DIR` | No | `original_data` | Directory containing original images |
 | `OUTPUT_DIR` | No | `synthetic_data` | Directory for synthetic images and dataset |
+| `REQUEST_TIMEOUT` | No | `300` | API request timeout in seconds |
 
 ### Getting a Gemini API Key
 
@@ -187,6 +190,7 @@ Receipt Image Synthesizer v1.0
 Scanning images... Found 100 images ✓
 Initializing Gemini API... ✓
 Resume mode: Found 45 existing images, will skip them
+Loaded 45 orders from existing dataset.json
 
 Processing images:
 [████████████████████████████████████████] 100/100 (100%) - Order 0100
@@ -197,7 +201,19 @@ Processing images:
   ✓ 0046: Generated successfully
   ✓ 0047: Generated successfully
   ...
+
+Generating dataset.json... ✓
+
+Summary:
+==================================================
+Total: 100
+Successful: 100
+Failed: 0
+
+Output saved to: synthetic_data/
 ```
+
+**Note**: The system automatically loads existing `dataset.json` in resume mode, preserving all previously processed order data. The final dataset will contain all orders from both the interrupted run and the resumed run.
 
 ## Output Structure
 
@@ -315,6 +331,11 @@ The `dataset.json` file contains metadata and an array of order objects:
 - Verify that you can access `https://generativelanguage.googleapis.com`
 - If behind a proxy, configure proxy settings in your environment
 - Try running the failed orders again (the system continues with other orders)
+- If the model is slow, increase the timeout in `.env`:
+  ```bash
+  REQUEST_TIMEOUT=300  # Default is 300 seconds (5 minutes)
+  ```
+- For slower models or large images, you may need to increase this value further
 
 #### 6. Invalid Image Format
 
@@ -369,18 +390,43 @@ The process was interrupted (Ctrl+C, network failure, power outage, etc.) and yo
 **Solution:**
 - Simply run the same command again - the system will automatically skip already generated images
 - The system checks the output directory for existing images and resumes from the next order
+- **Important**: When the process is interrupted, the system automatically saves all successfully processed orders to `dataset.json` before exiting
+- This means you won't lose any data even if the process is interrupted mid-way
+- **JSON Persistence**: When resuming, the system automatically loads the existing `dataset.json` and preserves all previous order data
 - Example:
   ```bash
   # First run - interrupted at order 0045
   python src/receipt_synthesizer.py
+  # dataset.json is automatically saved with orders 0001-0044
   
   # Second run - automatically resumes from order 0046
   python src/receipt_synthesizer.py
+  # Loads existing dataset.json (orders 0001-0044)
+  # Processes orders 0046-0100
+  # Final dataset.json contains all orders 0001-0100
   ```
 - If you want to regenerate all images instead, use the `--overwrite` flag:
   ```bash
   python src/receipt_synthesizer.py --overwrite
   ```
+
+#### 10. Slow API Response / Timeout Configuration
+
+**Situation:**
+The Gemini model is slow and requests are timing out before completion.
+
+**Solution:**
+- The default timeout is 300 seconds (5 minutes), which should be sufficient for most cases
+- If you're using a slower model or processing large images, increase the timeout in `.env`:
+  ```bash
+  REQUEST_TIMEOUT=600  # 10 minutes
+  ```
+- You can set any value in seconds based on your needs
+- The system will log the configured timeout on startup:
+  ```
+  [INFO] Request timeout: 300 seconds
+  ```
+- Note: Longer timeouts mean the system will wait longer before giving up on a slow request
 
 ### Debugging Tips
 

@@ -79,6 +79,60 @@ class DatasetBuilder:
             "orders": self._orders
         }
     
+    def load_existing(self, input_path: Path) -> int:
+        """Load existing dataset from a JSON file.
+        
+        This method loads previously saved orders from a JSON file and adds them
+        to the current dataset. This is useful for resume functionality where
+        we want to preserve previously processed orders.
+        
+        Args:
+            input_path: The path to the existing JSON file
+            
+        Returns:
+            Number of orders loaded from the file
+            
+        Raises:
+            FileNotFoundError: If the input file doesn't exist
+            json.JSONDecodeError: If the file is not valid JSON
+        """
+        if not input_path.exists():
+            logger.info(f"No existing dataset found at {input_path}")
+            return 0
+        
+        logger.info(f"Loading existing dataset from {input_path}")
+        
+        try:
+            with open(input_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            
+            # Extract orders from the loaded data
+            existing_orders = data.get('orders', [])
+            
+            # Add each order to the dataset
+            for order in existing_orders:
+                order_id = order['order_id']
+                
+                # Skip if we already have this order (avoid duplicates)
+                if order_id in self._order_ids:
+                    logger.debug(f"Skipping duplicate order {order_id} from existing dataset")
+                    continue
+                
+                # Add the order directly to our internal list
+                self._orders.append(order)
+                self._order_ids.add(order_id)
+            
+            loaded_count = len(existing_orders)
+            logger.info(f"Loaded {loaded_count} orders from existing dataset")
+            return loaded_count
+            
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse JSON from {input_path}: {str(e)}")
+            raise
+        except Exception as e:
+            logger.error(f"Failed to load dataset from {input_path}: {str(e)}")
+            raise
+    
     def save(self, output_path: Path) -> None:
         """Serialize the dataset to a JSON file.
         

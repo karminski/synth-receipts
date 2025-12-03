@@ -27,17 +27,19 @@ class GeminiClient:
     - Handling various API errors (rate limits, network errors, etc.)
     """
     
-    def __init__(self, api_key: str, model_name: str = "gemini-2.0-flash-exp"):
+    def __init__(self, api_key: str, model_name: str = "gemini-2.0-flash-exp", timeout: int = 300):
         """Initialize the Gemini API client.
         
         Args:
             api_key: Google Gemini API key
             model_name: Name of the Gemini model to use
+            timeout: Request timeout in seconds (default: 300)
             
         Requirements: 3.1, 6.2
         """
         self.api_key = api_key
         self.model_name = model_name
+        self.timeout = timeout
         
         # Configure the API
         genai.configure(api_key=api_key)
@@ -46,6 +48,7 @@ class GeminiClient:
         self.model = genai.GenerativeModel(model_name)
         
         logger.info(f"Initialized Gemini client with model: {model_name}")
+        logger.info(f"Request timeout: {timeout} seconds")
         logger.info(f"API key: {api_key[:4]}..." if len(api_key) > 4 else "API key configured")
     
     def edit_image(self, image_path: Path, prompt: str) -> bytes:
@@ -116,7 +119,8 @@ class GeminiClient:
             [uploaded_file, prompt],
             generation_config=genai.GenerationConfig(
                 temperature=0.7,
-            )
+            ),
+            request_options={'timeout': self.timeout}
         )
         
         # Check if response contains image data

@@ -49,6 +49,7 @@ class Config:
         recipe_file: Optional path to recipe list file
         model_name: Gemini model name to use
         overwrite: Whether to overwrite existing images (default: False)
+        timeout: Request timeout in seconds (default: 300)
     """
     api_key: str
     source_dir: Path
@@ -56,6 +57,7 @@ class Config:
     recipe_file: Optional[Path] = None
     model_name: str = "gemini-2.0-flash-exp"
     overwrite: bool = False
+    timeout: int = 300
 
 
 @dataclass

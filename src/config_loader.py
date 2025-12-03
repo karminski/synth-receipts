@@ -71,6 +71,14 @@ def load_config(env_file: Optional[Path] = None) -> Config:
     source_dir = Path(os.getenv("SOURCE_DIR", "original_data"))
     output_dir = Path(os.getenv("OUTPUT_DIR", "synthetic_data"))
     
+    # Read timeout configuration (default: 300 seconds)
+    timeout_str = os.getenv("REQUEST_TIMEOUT", "300")
+    try:
+        timeout = int(timeout_str)
+    except ValueError:
+        logger.warning(f"Invalid REQUEST_TIMEOUT value '{timeout_str}', using default 300 seconds")
+        timeout = 300
+    
     # Recipe file is optional and not in .env.example, but we support it
     recipe_file_str = os.getenv("RECIPE_FILE")
     recipe_file = Path(recipe_file_str) if recipe_file_str else None
@@ -80,6 +88,7 @@ def load_config(env_file: Optional[Path] = None) -> Config:
     logger.info(f"  - Model: {model_name}")
     logger.info(f"  - Source Directory: {source_dir}")
     logger.info(f"  - Output Directory: {output_dir}")
+    logger.info(f"  - Request Timeout: {timeout} seconds")
     if recipe_file:
         logger.info(f"  - Recipe File: {recipe_file}")
     
@@ -88,5 +97,6 @@ def load_config(env_file: Optional[Path] = None) -> Config:
         source_dir=source_dir,
         output_dir=output_dir,
         recipe_file=recipe_file,
-        model_name=model_name
+        model_name=model_name,
+        timeout=timeout
     )
